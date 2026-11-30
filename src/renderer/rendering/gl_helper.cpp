@@ -155,10 +155,10 @@ auto createShaderProgram(std::string_view vertexSrc, std::string_view fragmentSr
         KINFO("Shader program linked");
     }
 
-    // aww dont get too detached
-    // glDetachShader(program, vert);
+    // aww dont get too attached
+    glDetachShader(program, vert);
     glDeleteShader(vert);
-    // glDetachShader(program, vert);
+    glDetachShader(program, vert);
     glDeleteShader(frag);
 
     return program;

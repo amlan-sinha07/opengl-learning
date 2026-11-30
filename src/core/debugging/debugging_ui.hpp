@@ -2,4 +2,9 @@
 
 #include "../gui/gui_helper.hpp"
 
-void testFrame(gui_config &config);
+struct debug_ui_config {
+    float font_scale = 1.0f;
+
+};
+
+void testFrame(debug_ui_config &config);

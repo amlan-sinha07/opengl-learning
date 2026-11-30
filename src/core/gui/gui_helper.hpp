@@ -9,25 +9,44 @@
 struct gui_config {
     GLFWwindow *window = nullptr;
     const char *GLSL_version = "#version 450 core";
-    float font_scale = 1.0f;
 
-    [[nodiscard]]auto is_valid() noexcept -> bool;
+    [[nodiscard]] auto is_valid() noexcept -> bool;
 };
 
-namespace gui_helper {
-void guiInit(gui_config &config);
+class gui_helper {
+public:
+    gui_helper(const gui_helper &) = delete;
+    gui_helper(gui_helper &&) = delete;
+    auto operator=(const gui_helper &) -> gui_helper & = delete;
+    auto operator=(gui_helper &&) -> gui_helper & = delete;
+    gui_helper(gui_config &config, bool show_gui);
 
-template <typename Arg, std::invocable<Arg> ExternalDraw>
-void guiRender(ExternalDraw &&draw_this, Arg &&config) {
-    ImGui_ImplOpenGL3_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
+    [[nodiscard]] auto guiInit(gui_config &config) -> bool;
 
-    std::forward<ExternalDraw>(draw_this)(std::forward<Arg>(config));
+    template <typename... Arg, std::invocable<Arg...> ExternalDraw>
+    void guiRender(ExternalDraw &&draw_this, Arg &&...config) {
+        // show if only true
+        if (m_gui_shown) {
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplGlfw_NewFrame();
+            ImGui::NewFrame();
 
-    ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-}
+            std::forward<ExternalDraw>(draw_this)(std::forward<Arg...>(config)...);
 
-void guiShutdown();
-}
+            ImGui::Render();
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+        }
+    }
+
+    ~gui_helper();
+
+    void setShouldShow(const bool &show_gui) { m_gui_shown = show_gui; }
+
+    [[nodiscard]] auto getShouldShow() -> bool { return m_gui_shown; }
+
+    void guiShutdown();
+
+private:
+    bool m_gui_shown;
+    bool m_gui_active;
+};

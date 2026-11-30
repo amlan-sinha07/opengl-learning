@@ -1,6 +1,6 @@
 #include "debugging_ui.hpp"
 
-void testFrame(gui_config &config) {
+void testFrame(debug_ui_config &config) {
     // newframe called
 
     ImGui::Begin("Hello, world!");  // Create a window called "Hello, world!" and append into it.
