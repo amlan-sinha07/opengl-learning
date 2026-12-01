@@ -121,6 +121,9 @@ auto main() -> int {
             if (keyboard.keyIsPressed(GLFW_KEY_ESCAPE)) {
                 window.requestClose();
             }
+            else if (keyboard.keyIsPressed(GLFW_KEY_G)) {
+                gui.setShouldShow(!gui.getShouldShow());
+            }
 
             now = glfwGetTime();
             elapsed = last_frame_time - now;
