@@ -7,6 +7,9 @@
 #include "core/debugging/debug.hpp"
 #include "core/logging/logger.hpp"
 
+#include "core/gui/gui_helper.hpp"
+#include "core/debugging/debugging_ui.hpp"
+
 #include "renderer/shader/shader.hpp"
 #include "renderer/mesh/vertex.hpp"
 #include "renderer/mesh/mesh.hpp"
@@ -42,9 +45,11 @@ auto main() -> int {
     glm::vec4 vec(1.0f, 0.0f, 0.0f, 1.0f);
     auto trans = glm::mat4(1.0f);
     trans = glm::translate(trans, glm::vec3(1.0f, 1.0f, 0.0f));
-    KINFO("matrix for trans = glm::translate(trans, glm::vec3(1.0f, 1.0f, 0.0f)), is of length {} and of values {}",trans.length(),glm::to_string(trans));
+    KINFO("matrix for trans = glm::translate(trans, glm::vec3(1.0f, 1.0f, 0.0f)), is of length {} "
+          "and of values {}",
+          trans.length(), glm::to_string(trans));
     vec = trans * vec;
-    KINFO("vector for vec = trans * vec, is T({},{},{},{})",vec.x,vec.y,vec.z,vec.w);
+    KINFO("vector for vec = trans * vec, is T({},{},{},{})", vec.x, vec.y, vec.z, vec.w);
 
     try {
         Window window(800, 600, "OpenGL Learning Project");
@@ -62,13 +67,17 @@ auto main() -> int {
         std::vector<MeshVertex> Vertices{
             // (n:even)position   // (n+1:odd)color
             {.Position = glm::vec3{-0.5F, -0.5F, 0.0F},
-             .Color = glm::vec3{1.0F, 0.0F, 0.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // red
+             .Color =
+                 glm::vec3{1.0F, 0.0F, 0.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // red
             {.Position = glm::vec3{0.5F, -0.5F, 0.0F},
-             .Color = glm::vec3{0.0F, 0.0F, 1.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // blue
+             .Color =
+                 glm::vec3{0.0F, 0.0F, 1.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // blue
             {.Position = glm::vec3{0.5F, 0.5F, 0.0F},
-             .Color = glm::vec3{0.0F, 1.0F, 0.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // green
+             .Color =
+                 glm::vec3{0.0F, 1.0F, 0.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // green
             {.Position = glm::vec3{-0.5F, 0.5F, 0.0F},
-             .Color = glm::vec3{1.0F, 1.0F,0.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // yellow
+             .Color = glm::vec3{1.0F, 1.0F,
+                                0.0F} /* , .Normal=glm::vec3{0.0F, 0.0F, 0.0F} */},  // yellow
         };
 
         std::vector<unsigned int> Indices{0, 1, 2, 2, 3, 0};
@@ -87,15 +96,42 @@ auto main() -> int {
 
         glm::vec3 baseScale{1.0F, 1.0F, 1.0F};
         glm::vec3 pulseScale{1.5F, 1.5F, 1.5F};
-        double time = 0.0F;
 
-        while (0 == window.shouldClose()) {
-            time = glfwGetTime();
-            double pulse = (std::sin(time) + 1.0F) * 0.5F;
+        std::vector<MeshVertex> animatedVertices;
+        animatedVertices.reserve(Vertices.size());
+
+        debug_ui_config debug_config{};
+
+        gui_config config;
+        config.window = window.getNativeWindow();
+
+        double now = 0.0F, elapsed = 0.0f;
+        double last_frame_time = 0.0F;
+        gui_helper gui(config, false);
+        auto &keyboard = window.keyboard();
+
+        while (true) {
+
+            if (0 != window.shouldClose()) {
+                break;
+            }
+
+            window.pollEvents();
+
+            if (keyboard.keyIsPressed(GLFW_KEY_ESCAPE)) {
+                window.requestClose();
+            }
+            else if (keyboard.keyIsPressed(GLFW_KEY_G)) {
+                gui.setShouldShow(!gui.getShouldShow());
+            }
+
+            now = glfwGetTime();
+            elapsed = last_frame_time - now;
+
+            double pulse = (std::sin(now) + 1.0F) * 0.5F;
             glm::vec3 currentScale = glm::mix(baseScale, pulseScale, static_cast<float>(pulse));
 
-            std::vector<MeshVertex> animatedVertices;
-            animatedVertices.reserve(Vertices.size());
+            animatedVertices.clear();
             for (const auto &v : Vertices) {
                 animatedVertices.push_back({.Position = v.Position * currentScale,
                                             .Color = v.Color /* , .Normal=v.Normal */});
@@ -105,14 +141,15 @@ auto main() -> int {
 
             renderer.clear_bits(GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT);
 
-            shader.use();
-            shader.setMat4("uMVP", glm::mat4(1.0f));
+            // shader.setMat4("uMVP", glm::mat4(1.0f));
             renderer.draw(movedRectangle, shader);
+            gui.guiRender(testFrame, debug_config);
+
+            keyboard.endOfKeyboardInputFrame();
 
             window.swapBuffers();
-            window.pollEvents();
+            last_frame_time = now;
         }
-
         KINFO("Application stopped");
     } catch (const std::exception &Err) {
         KERROR("Error: {}", Err.what());

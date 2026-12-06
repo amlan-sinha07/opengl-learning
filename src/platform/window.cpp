@@ -1,5 +1,7 @@
 #include <glad/gl.h>
 
+#include <utility>
+
 #include "window.hpp"
 #include "../core/logging/logger.hpp"
 
@@ -12,37 +14,6 @@ void Window::framebufferSizeCallback(GLFWwindow *window, int width, int height) 
     if (self) {
         self->m_width = width;
         self->m_height = height;
-    }
-}
-
-void Window::processWindowInput(GLFWwindow *window, int key,[[maybe_unused]] int scancode, int action,[[maybe_unused]] int mods) {
-    if (action == GLFW_REPEAT) {
-        return;
-    }
-
-    switch (key) {
-    case GLFW_KEY_ESCAPE:
-        if (action == GLFW_PRESS) {
-            glfwSetWindowShouldClose(window, GLFW_TRUE);
-        }
-        break;
-
-    case GLFW_KEY_SPACE:
-        if (action == GLFW_PRESS) {
-            KINFO("jump button pressed");
-        } else if (action == GLFW_RELEASE) {
-            KINFO("jump button released");
-        }
-        break;
-
-    case GLFW_KEY_F11:
-        if (action == GLFW_PRESS) {
-            KINFO("fullscreen where?");
-        }
-        break;
-
-    default:
-        break;
     }
 }
 
@@ -137,16 +108,17 @@ Window::Window(int width, int height, const char *title)
     glfwSetWindowUserPointer(m_window, this);
 
     // ----------------
-    // Register resize callback
+    // Register callbacks
     // ----------------
     glfwSetFramebufferSizeCallback(m_window, framebufferSizeCallback);
-    glfwSetKeyCallback(m_window, processWindowInput);
+    glfwSetKeyCallback(m_window, KeyBoard::processKeyboardInput);
 }
 
 Window::Window(Window &&other) noexcept
     : m_window(other.m_window), m_monitor(other.m_monitor), m_width(other.m_width),
       m_height(other.m_height), m_areaX(other.m_areaX), m_areaY(other.m_areaY),
-      m_areaW(other.m_areaW), m_areaH(other.m_areaH) {
+      m_areaW(other.m_areaW), m_areaH(other.m_areaH),
+      m_keyboard(std::move(other.m_keyboard)) {
     other.m_window = nullptr;
     other.m_monitor = nullptr;
     other.m_width = 0;
@@ -155,6 +127,9 @@ Window::Window(Window &&other) noexcept
     other.m_areaY = 0;
     other.m_areaW = 0;
     other.m_areaH = 0;
+    if (m_window) {
+        glfwSetWindowUserPointer(m_window, this);
+    }
 }
 
 auto Window::operator=(Window &&other) noexcept -> Window & {
@@ -189,6 +164,12 @@ auto Window::operator=(Window &&other) noexcept -> Window & {
 
         m_areaH = other.m_areaH;
         other.m_areaH = 0;
+
+        m_keyboard = std::move(other.m_keyboard);
+
+        if (m_window) {
+            glfwSetWindowUserPointer(m_window, this);
+        }
     }
     return *this;
 }
@@ -205,6 +186,12 @@ Window::~Window() {
 
 auto Window::shouldClose() const -> bool {
     return m_window == nullptr || glfwWindowShouldClose(m_window);
+}
+
+void Window::requestClose() noexcept {
+    if (m_window != nullptr) {
+        glfwSetWindowShouldClose(m_window, GLFW_TRUE);
+    }
 }
 
 void Window::swapBuffers() const { glfwSwapBuffers(m_window); }

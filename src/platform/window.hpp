@@ -4,6 +4,8 @@
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 
+#include "input/keyboard.hpp"
+
 class Window {
 private:
     GLFWwindow *m_window{nullptr};
@@ -12,12 +14,11 @@ private:
     int m_height;
     /* todo will put these to use later */
     int m_areaX, m_areaY, m_areaW, m_areaH;
+    KeyBoard m_keyboard;
     static constexpr unsigned int VERSION_MAJOR = 4, VERSION_MINOR = 5;
     static void glfwErrorCallback(int error, const char *description);
 
     static void framebufferSizeCallback(GLFWwindow *window, int width, int height);
-
-    static void processWindowInput(GLFWwindow* window, int key, int scancode, int action, int mods);
 
 public:
     Window(int width, int height, const char *title);
@@ -29,7 +30,11 @@ public:
     Window(Window &&) noexcept;
     auto operator=(Window &&) noexcept -> Window &;
 
-    [[nodiscard]] bool shouldClose() const;
+    [[nodiscard]] auto shouldClose() const -> bool;
+    void requestClose() noexcept;
+
+    [[nodiscard]] auto keyboard() noexcept -> KeyBoard & { return m_keyboard; }
+    [[nodiscard]] auto keyboard() const noexcept -> const KeyBoard & { return m_keyboard; }
 
     void swapBuffers() const;
     void pollEvents() const;
